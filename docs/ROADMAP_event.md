@@ -51,10 +51,10 @@
 
 전체 라우트 구조·빈 페이지·타입 정의까지 애플리케이션의 화면 골격과 데이터 계약을 먼저 완성한다. 이 Phase에서는 화면의 뼈대와 PRD 기반 타입만 세우며, 실제 데이터베이스(Supabase 마이그레이션·RLS)는 Phase 2에서 더미 데이터로 UI를 완성한 뒤 그 결과를 반영해 Phase 3에서 적용한다. 화면에서 실제 데이터를 연동해 조회·저장하는 로직도 Phase 3에서 구현한다.
 
-- **Task 001: 프로젝트 라우트 구조 및 빈 페이지 골격 생성** - 우선순위
+- **Task 001: 프로젝트 라우트 구조 및 빈 페이지 골격 생성** - ✅ 완료
   - 관련 기능: F001~F014 (전체 페이지 골격)
   - Next.js App Router 기반 전체 라우트 구조를 루트 `app/` 하위에 생성 (`src/` 미사용)
-    - `app/(auth)/auth/login` — 로그인 페이지 (F011)
+    - `app/(auth)/auth/login` — 로그인 페이지 (F011) — 기존 `app/auth/login` 경로를 그대로 유지(중복 이동 실익 없음)
     - `app/(main)/page.tsx` — 홈/내 모임 목록 (F002)
     - `app/(main)/groups/new` — 모임 생성 (F001)
     - `app/(main)/groups/[groupId]` — 모임 상세 (F001/F003)
@@ -72,20 +72,23 @@
   - 모든 페이지를 최소 마크업의 빈 껍데기(placeholder)로 생성
   - 각 페이지의 진입/이동 흐름을 링크로 연결해 전체 앱 플로우를 초기부터 체험 가능하게 구성
   - 정산 라우트/화면은 구조·디자인 단계까지는 포함하되, 실제 데이터 연동(Phase 3)은 보류 — [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류) 참고
+  - See: 기존 `app/page.tsx`(스타터킷 랜딩)는 삭제하고 `app/(main)/page.tsx`(홈)로 대체(`/` 라우트 중복 회피). `cacheComponents: true` 설정으로 인해 `params`를 사용하는 9개 동적 라우트 페이지는 `<Suspense>` 경계로 감싸 구현.
 
-- **Task 002: 공통 레이아웃 및 내비게이션 골격 구현**
+- **Task 002: 공통 레이아웃 및 내비게이션 골격 구현** - ✅ 완료
   - 관련 기능: F002/F010 (공통 진입 UI)
   - 루트 레이아웃(`app/layout.tsx`) 및 `(main)` 그룹 레이아웃 골격 구현
   - 하단/상단 내비게이션 골격(홈·알림함·정산 이력·마이페이지)
   - 모임 상세 내부 탭 네비게이션 골격(일정정보·회차·가입승인관리·공지·정산)
   - 알림 배지 슬롯 등 인터랙션 없는 레이아웃 자리 확보
+  - See: `app/(main)/layout.tsx`(상단 헤더+하단 고정 내비, 기존 AuthButton/ThemeSwitcher 재사용), `app/(main)/groups/[groupId]/layout.tsx`(일정정보/가입승인관리/공지 탭). shadcn Tabs 대신 서버 컴포넌트 우선 원칙에 따라 Link 기반 탭으로 구현.
 
-- **Task 003: TypeScript 타입 및 인터페이스 정의**
+- **Task 003: TypeScript 타입 및 인터페이스 정의** - ✅ 완료
   - 관련 기능: F001~F014 (전체 데이터 계약)
   - PRD 11개 엔티티 기반 도메인 타입 정의: `profiles`, `groups`, `invite_links`, `group_members`, `events`, `event_participants`, `announcements`, `announcement_reads`, `settlements`, `settlement_shares`, `notifications` (정산 엔티티 타입은 정의하되, 실제 API 연동은 Phase 3에서 보류 — [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류) 참고)
   - 열거형/유니온 타입 정의: 모임 유형(`study`/`golf`/`social`), 가입 상태(`requested`/`approved`/`rejected`), 권한(`owner`/`member`), RSVP(`attending`/`not_attending`), 출석(`attended`/`no_show`), 정산 분담 상태(`requested`/`paid_reported`/`confirmed`), 알림 유형(`join_approved`/`announcement`/`settlement_request`)
   - Server Action 입력/응답 타입 및 폼 Zod 스키마 인터페이스 골격 정의 (`lib/types/`, `lib/schemas/`)
   - 이 타입은 DB 스키마 없이도 PRD 기반으로 먼저 정의한다. Phase 3에서 실제 마이그레이션 후 생성되는 `lib/supabase/database.types.ts`와 정합성을 맞추는 작업(Task 008)에서 최종 조정한다.
+  - See: `lib/types/enums.ts`(7종 열거형), `lib/types/domain.ts`(11개 엔티티), `lib/schemas/{group,event,announcement}-schema.ts`(Zod 스키마+`z.infer` 타입). `react-hook-form`/`zod`/`@hookform/resolvers` 설치, shadcn `tabs`/`dialog`/`form`/`select`/`avatar`/`tooltip`/`textarea` 컴포넌트 설치 포함.
 
 ---
 
