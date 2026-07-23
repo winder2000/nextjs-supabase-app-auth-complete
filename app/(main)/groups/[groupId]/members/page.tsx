@@ -1,4 +1,12 @@
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { getMockGroupById } from "@/lib/mock/groups";
+import { getMockMembersByGroupId } from "@/lib/mock/members";
+import {
+  getMockProfileById,
+  MOCK_CURRENT_PROFILE_ID,
+} from "@/lib/mock/profiles";
+import { MembersManager } from "./members-manager";
 
 async function GroupMembersContent({
   params,
@@ -6,12 +14,35 @@ async function GroupMembersContent({
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
+  const group = getMockGroupById(groupId);
+
+  if (!group) {
+    notFound();
+  }
+
+  const members = getMockMembersByGroupId(groupId);
+  const isOwner = group.owner_id === MOCK_CURRENT_PROFILE_ID;
+
+  const requestedRows = members
+    .filter((member) => member.status === "requested")
+    .map((member) => ({
+      member,
+      profile: getMockProfileById(member.profile_id),
+    }));
+
+  const approvedRows = members
+    .filter((member) => member.status === "approved")
+    .map((member) => ({
+      member,
+      profile: getMockProfileById(member.profile_id),
+    }));
 
   return (
-    <p className="text-muted-foreground">
-      모임 {groupId}의 가입 신청자를 승인/거절하고, 확정 멤버 명단과 연락처를
-      조회하며 멤버를 강퇴할 수 있습니다.
-    </p>
+    <MembersManager
+      requestedRows={requestedRows}
+      approvedRows={approvedRows}
+      isOwner={isOwner}
+    />
   );
 }
 

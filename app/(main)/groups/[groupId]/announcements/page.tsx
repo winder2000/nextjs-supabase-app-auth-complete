@@ -1,4 +1,13 @@
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import {
+  getMockAnnouncementsByGroupId,
+  getMockReadsByAnnouncementId,
+  getMockReadByAnnouncementAndProfile,
+} from "@/lib/mock/announcements";
+import { getMockGroupById } from "@/lib/mock/groups";
+import { MOCK_CURRENT_PROFILE_ID } from "@/lib/mock/profiles";
+import { AnnouncementsList } from "./announcements-list";
 
 async function AnnouncementsContent({
   params,
@@ -6,13 +15,28 @@ async function AnnouncementsContent({
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
+  const group = getMockGroupById(groupId);
 
-  return (
-    <p className="text-muted-foreground">
-      모임 {groupId}의 공지를 작성하고 작성일순으로 조회하며, 읽음 인원을
-      확인합니다.
-    </p>
+  if (!group) {
+    notFound();
+  }
+
+  const announcements = getMockAnnouncementsByGroupId(groupId).sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
+
+  const rows = announcements.map((announcement) => ({
+    announcement,
+    readCount: getMockReadsByAnnouncementId(announcement.id).length,
+    isReadByMe:
+      getMockReadByAnnouncementAndProfile(
+        announcement.id,
+        MOCK_CURRENT_PROFILE_ID
+      ) !== undefined,
+  }));
+
+  return <AnnouncementsList initialRows={rows} groupId={groupId} />;
 }
 
 export default function AnnouncementsPage({
