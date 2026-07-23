@@ -3,8 +3,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createClient } from "@/lib/supabase/server";
-import { hasEnvVars } from "@/lib/utils";
+// TODO(MOCK AUTH — Supabase 연동 시 이 import 삭제하고 아래 isAuthenticated 정의를
+// 실제 Supabase getClaims() 체크로 되돌리기): lib/mock-auth/ 전체 제거
+import { isAuthenticated } from "@/lib/mock-auth/is-authenticated";
 import { TOUCH_TARGET_MIN_HEIGHT_CLASS } from "@/lib/mock/design-tokens";
 import { getMockApprovedMembershipsByProfileId } from "@/lib/mock/members";
 import { MOCK_CURRENT_PROFILE_ID } from "@/lib/mock/profiles";
@@ -70,16 +71,6 @@ function HomeEventsSkeleton() {
       <Skeleton className="h-20 w-full" />
     </div>
   );
-}
-
-async function isAuthenticated(): Promise<boolean> {
-  // env var가 없으면 인증 자체를 건너뛰는 프로젝트 정책(hasEnvVars)을 따라
-  // 이 경우에는 항상 로그인된 것으로 간주해 기존 홈 화면을 그대로 노출한다.
-  if (!hasEnvVars) return true;
-
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  return data?.claims !== undefined && data?.claims !== null;
 }
 
 /**
