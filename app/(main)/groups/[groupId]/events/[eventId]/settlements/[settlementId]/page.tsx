@@ -1,23 +1,44 @@
-import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { getMockGroupById } from "@/lib/mock/groups";
+import {
+  getMockProfileById,
+  MOCK_CURRENT_PROFILE_ID,
+} from "@/lib/mock/profiles";
+import {
+  getMockSettlementById,
+  getMockSharesBySettlementId,
+} from "@/lib/mock/settlements";
+import { SettlementStatusView } from "./settlement-status-view";
 
 async function SettlementDetailContent({
   params,
 }: {
   params: Promise<{ groupId: string; eventId: string; settlementId: string }>;
 }) {
-  const { settlementId } = await params;
+  const { groupId, settlementId } = await params;
+  const settlement = getMockSettlementById(settlementId);
+  const group = getMockGroupById(groupId);
+
+  if (!settlement || !group) {
+    notFound();
+  }
+
+  const isOwner = group.owner_id === MOCK_CURRENT_PROFILE_ID;
+
+  const shareRows = getMockSharesBySettlementId(settlementId).map((share) => ({
+    share,
+    profile: getMockProfileById(share.profile_id),
+  }));
 
   return (
-    <>
-      <p className="text-muted-foreground">
-        정산 {settlementId}의 내 분담액과 계좌정보를 확인하고 입금 완료를
-        표시합니다.
-      </p>
-      <Link href="/settlements/history" className="underline">
-        정산 이력으로 이동
-      </Link>
-    </>
+    <SettlementStatusView
+      title={settlement.title}
+      accountInfo={settlement.account_info}
+      shareRows={shareRows}
+      myProfileId={MOCK_CURRENT_PROFILE_ID}
+      isOwner={isOwner}
+    />
   );
 }
 

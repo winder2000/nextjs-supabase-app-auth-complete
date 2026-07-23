@@ -1,5 +1,10 @@
-import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import {
+  getMockEventById,
+  getMockParticipantsByEventId,
+} from "@/lib/mock/events";
+import { SettlementNewForm } from "./settlement-new-form";
 
 async function SettlementNewContent({
   params,
@@ -7,20 +12,22 @@ async function SettlementNewContent({
   params: Promise<{ groupId: string; eventId: string }>;
 }) {
   const { groupId, eventId } = await params;
+  const event = getMockEventById(eventId);
+
+  if (!event || event.group_id !== groupId || event.status !== "completed") {
+    notFound();
+  }
+
+  const attendedCount = getMockParticipantsByEventId(eventId).filter(
+    (participant) => participant.attendance === "attended"
+  ).length;
 
   return (
-    <>
-      <p className="text-muted-foreground">
-        회차 {eventId}의 비용 항목과 계좌정보를 입력해 출석 확정 인원 기준 균등
-        분담을 요청합니다.
-      </p>
-      <Link
-        href={`/groups/${groupId}/events/${eventId}/settlements/1`}
-        className="underline"
-      >
-        정산 현황 보기 (예시)
-      </Link>
-    </>
+    <SettlementNewForm
+      groupId={groupId}
+      eventId={eventId}
+      attendedCount={attendedCount}
+    />
   );
 }
 
