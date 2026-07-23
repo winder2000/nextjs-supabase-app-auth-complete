@@ -14,10 +14,9 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-/** Phase 2 더미 로그인: 이 아이디/비밀번호 조합이면 관리자로 인식해 /admin/dashboard로 이동 */
-const ADMIN_EMAIL = "admin@example.com";
-const ADMIN_PASSWORD = "admin1234";
+// TODO(MOCK AUTH — Supabase 연동 시 이 import와 아래 분기 블록 삭제): lib/mock-auth/ 전체 제거
+import { findMockAccount } from "@/lib/mock-auth/accounts";
+import { setMockSession } from "@/lib/mock-auth/session";
 
 /**
  * 한글 톤 로그인 폼 (Phase 2 UI 골격 단계)
@@ -41,23 +40,32 @@ export function LoginFormKr({
     setError(null);
 
     // TODO(Phase 3 Task 009~010): 실제 Supabase signInWithPassword 연동
-    console.log("[로그인 시뮬레이션]", { email, password });
 
+    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signInWithPassword 호출로 교체
+    const account = findMockAccount(email, password);
     setTimeout(() => {
       setIsLoading(false);
-      // Phase 2 더미 분기: admin/admin1234 입력 시에만 관리자로 인식
-      if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-        router.push("/admin/dashboard");
-      } else {
-        router.push("/");
+      if (!account) {
+        setError(
+          "등록되지 않은 계정입니다. 아래 안내된 테스트 계정을 사용해주세요."
+        );
+        return;
       }
+      setMockSession(account);
+      router.push(account.role === "admin" ? "/admin/dashboard" : "/");
+      router.refresh();
     }, 500);
+    // ↑↑↑ MOCK AUTH 끝
   };
 
   const handleGoogleLogin = () => {
     // TODO(Phase 3 Task 009~010): 실제 Google OAuth(signInWithOAuth) 연동
-    console.log("[Google 로그인 시뮬레이션]");
+
+    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signInWithOAuth 호출로 교체
+    setMockSession({ email: "aaa@aaa.com", role: "user" });
     router.push("/");
+    router.refresh();
+    // ↑↑↑ MOCK AUTH 끝
   };
 
   return (
@@ -70,6 +78,12 @@ export function LoginFormKr({
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* MOCK AUTH — Supabase 연동 시 이 안내 블록 삭제 */}
+          <div className="mb-6 rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">테스트 계정 안내</p>
+            <p>일반 사용자: aaa@aaa.com / aaa 또는 bbb@bbb.com / bbb</p>
+            <p>관리자: admin@example.com / admin1234</p>
+          </div>
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">

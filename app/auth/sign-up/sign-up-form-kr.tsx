@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+// TODO(MOCK AUTH — Supabase 연동 시 이 import와 아래 분기 블록 삭제): lib/mock-auth/ 전체 제거
+import { setMockSession } from "@/lib/mock-auth/session";
 
 /**
  * 한글 톤 회원가입 폼 (Phase 2 UI 골격 단계)
@@ -37,10 +39,15 @@ export function SignUpFormKr({
     // TODO(Phase 3 Task 009~010): 실제 Supabase signUp 연동
     console.log("[회원가입 시뮬레이션]", { email, password });
 
+    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signUp 호출로 교체
+    // 테스트 단계라 계정을 저장하지 않고, 가입 즉시 일반 사용자로 로그인 처리한다.
     setTimeout(() => {
       setIsLoading(false);
+      setMockSession({ email, role: "user" });
       router.push("/");
+      router.refresh();
     }, 500);
+    // ↑↑↑ MOCK AUTH 끝
   };
 
   return (
