@@ -11,4 +11,4 @@ export type AttendanceStatus = "attended" | "no_show";
 export type SettlementShareStatus = "requested" | "paid_reported" | "confirmed";
 
 export type NotificationType =
-  "join_approved" | "announcement" | "settlement_request";
+  "join_approved" | "announcement" | "settlement_request" | "owner_delegated";

@@ -14,6 +14,8 @@ export interface Profile {
   name: string;
   phone: string | null;
   avatar_url: string | null;
+  /** 전역 관리자 여부(플랫폼 운영 권한: 전체 모임/유저 조회·정지, 신고 처리, 강제 삭제) */
+  is_admin: boolean;
 }
 
 /** 모임 */

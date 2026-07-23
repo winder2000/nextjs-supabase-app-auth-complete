@@ -89,43 +89,48 @@
   - Server Action 입력/응답 타입 및 폼 Zod 스키마 인터페이스 골격 정의 (`lib/types/`, `lib/schemas/`)
   - 이 타입은 DB 스키마 없이도 PRD 기반으로 먼저 정의한다. Phase 3에서 실제 마이그레이션 후 생성되는 `lib/supabase/database.types.ts`와 정합성을 맞추는 작업(Task 008)에서 최종 조정한다.
   - See: `lib/types/enums.ts`(7종 열거형), `lib/types/domain.ts`(11개 엔티티), `lib/schemas/{group,event,announcement}-schema.ts`(Zod 스키마+`z.infer` 타입). `react-hook-form`/`zod`/`@hookform/resolvers` 설치, shadcn `tabs`/`dialog`/`form`/`select`/`avatar`/`tooltip`/`textarea` 컴포넌트 설치 포함.
+  - **추가 반영(권한 매트릭스/F015/F016)**: `Profile.is_admin`(전역 관리자 플래그), `NotificationType`에 `owner_delegated` 추가. 관련 PRD 갱신은 `docs/PRD_events.md`의 "권한 매트릭스"·"모임 위임 정책(F015)" 섹션 참고.
 
 ---
 
-### Phase 2: UI/UX 완성 (더미 데이터 활용)
+### Phase 2: UI/UX 완성 (더미 데이터 활용) - ✅ 완료
 
 Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 전체 사용자 플로우를 시각적으로 완성한다. 이 Phase에서는 실제 API 연동이나 데이터베이스 없이 하드코딩된 목업 데이터만 사용한다. 화면을 먼저 완성해 보완할 부분을 확인하고, 여기서 드러난 요구사항을 Phase 3의 DB 스키마 확정(Task 008)에 반영한다.
 
-- **Task 004: 공통 컴포넌트 라이브러리 및 디자인 시스템 구축**
+- **Task 004: 공통 컴포넌트 라이브러리 및 디자인 시스템 구축** - ✅ 완료
   - 관련 기능: F001~F014 (공통 UI 기반)
   - shadcn/ui 기반 공통 컴포넌트 도입(Button/Card/Dialog/Form/Input/Select/Badge/Tabs/Avatar/Toast 등)
   - 모임 유형별 컬러/아이콘 등 디자인 토큰 및 스타일 가이드 확립
   - 반응형 기준(모바일 우선 360~430px) 및 접근성 기준(WCAG AA 명도, 폼 라벨, 터치 타겟 44px+) 적용 규칙 정의
   - 더미 데이터 생성 유틸리티 작성 (`lib/mock/` — 모임/회차/멤버/공지/정산/알림 목업)
+  - See: `tasks/004-common-components-design-system.md`. shadcn `skeleton`/`separator`/`progress`/`sonner` 설치, `lib/mock/design-tokens.ts`(모임 유형별 컬러·아이콘, 정산/알림 유형 토큰) 및 7개 엔티티 더미 데이터 파일 작성.
 
-- **Task 005: 인증·홈·모임 관리 페이지 UI 완성 (더미)**
+- **Task 005: 인증·홈·모임 관리 페이지 UI 완성 (더미)** - ✅ 완료
   - 관련 기능: F011/F002/F001/F003
   - 로그인 페이지 UI(이메일 폼·Google 버튼·닉네임 설정) — F011
   - 홈/내 모임 목록 UI(다가오는 일정순 카드·유형 필터·모임 만들기 버튼·알림 배지) — F002
   - 모임 생성/수정 폼 UI(제목/유형/장소/정원/설명/반복 규칙·초대 코드 표시 영역) — F001
   - 모임 상세 UI(기본정보 요약·예정 회차 목록·멤버 미리보기·탭·가입 신청 버튼) — F001/F003
   - 모든 데이터는 하드코딩 더미로 표시
+  - See: `tasks/005-auth-home-group-ui.md`. `login-form-kr.tsx`, `home-group-list.tsx`, `group-form.tsx`, `group-create-flow.tsx`, `group-edit-form.tsx`, `join-request-button.tsx` 구현.
 
-- **Task 006: 회차·가입승인·공지 페이지 UI 완성 (더미)**
-  - 관련 기능: F004/F005/F006/F007/F013/F014
-  - 가입 승인 관리 UI(신청자 목록·승인/거절 버튼·확정 멤버 명단/연락처·강퇴 버튼) — F004/F013/F014
+- **Task 006: 회차·가입승인·공지 페이지 UI 완성 (더미)** - ✅ 완료
+  - 관련 기능: F004/F005/F006/F007/F013/F014/F015
+  - 가입 승인 관리 UI(신청자 목록·승인/거절 버튼·확정 멤버 명단/연락처·강퇴 버튼·방장 위임 버튼) — F004/F013/F014/F015
   - 회차 상세/출석 관리 UI(회차 일시·장소·참석 의사표시 버튼·참석 인원 목록·출석 체크 토글·노쇼 이력) — F005
   - 공지 작성/목록 UI(작성 폼·작성일순 목록·읽음 인원 표시·상세 뷰) — F006/F007
   - 모든 데이터는 하드코딩 더미로 표시
+  - See: `tasks/006-events-membership-announcements-ui.md`. shadcn `alert-dialog` 신규 설치, `members-manager.tsx`(승인/거절/강퇴/위임), `event-attendance-manager.tsx`(RSVP/출석체크), `announcement-form.tsx`+`announcements-list.tsx`(작성/읽음추적) 구현. F015(방장 위임)를 이 Task에서 함께 반영.
 
-- **Task 007: 정산·알림·마이페이지 UI 완성 (더미)**
-  - 관련 기능: F008/F009/F010/F012/F005/F013
+- **Task 007: 정산·알림·마이페이지 UI 완성 (더미)** - ✅ 완료
+  - 관련 기능: F008/F009/F010/F012/F005/F013/F015
   - 정산 등록 UI(`groups/[groupId]/events/[eventId]/settlements/new` — 회차 상세에서 진입, 비용 항목 다중 입력·균등 분담 미리보기·계좌정보·요청 발송 버튼) — F008
   - 정산 현황 UI(`groups/[groupId]/events/[eventId]/settlements/[settlementId]` — 회차별 정산 상세, 내 분담액·계좌정보·입금 완료 버튼·입금 확인·상태 배지) — F009
   - 정산 이력 목록 UI(`settlements/history` — 모임별 과거 정산 목록·총액/인당/완료율)와 정산 이력 상세 UI(`settlements/history/[settlementId]` — 목록에서 항목 클릭 시 이동) — F012
   - 알림함 UI(최신순 목록·유형별 아이콘·읽음/안읽음) — F010
-  - 마이페이지 UI(프로필 수정·노쇼 이력·모임 탈퇴 버튼) — F005/F013
+  - 마이페이지 UI(프로필 수정·노쇼 이력·모임 탈퇴 버튼, 방장 탈퇴 시 F015 자동 위임 대상 안내) — F005/F013/F015
   - 전체 페이지 반응형/모바일 최적화 검증 및 사용자 플로우 네비게이션 완성
+  - See: `tasks/007-settlement-notification-profile-ui.md`. `settlement-new-form.tsx`, `settlement-status-view.tsx`, 정산 이력 목록/상세, `notifications-list.tsx`, `profile-editor.tsx`+`group-leave-button.tsx`(F015 다음 방장 후보 계산 포함) 구현. Chrome 브라우저 자동화로 400px 뷰포트 전체 플로우 검증 완료.
 
 ---
 
@@ -134,11 +139,12 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
 이 Phase에서 비로소 Supabase 데이터베이스 마이그레이션·RLS를 실제 적용한다(Task 008). Phase 2에서 더미 데이터로 UI를 완성하며 확정한 데이터 모델을 스키마에 반영한 뒤, 더미 데이터를 실제 API(Server Action/Supabase 쿼리)로 교체한다. 정산(F008/F009/F012)을 제외한 핵심 기능을 도메인별 Task로 세분화해 구현하며, 각 API/비즈니스 로직 Task에는 Playwright MCP E2E 테스트 시나리오를 포함한다. 정산 실제 구현은 Phase 4 이후 [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류)에서 별도로 진행한다.
 
 - **Task 008: Supabase 데이터베이스 마이그레이션 및 RLS 적용** - 우선순위
-  - 관련 기능: F001~F007, F010, F011, F013, F014 (정산 제외 데이터 모델)
+  - 관련 기능: F001~F007, F010, F011, F013, F014, F015, F016 (정산 제외 데이터 모델)
   - Phase 2에서 더미 데이터로 UI를 완성하며 확정·보완한 데이터 모델을 최종 스키마에 반영
   - PRD 엔티티(`profiles`, `groups`, `invite_links`, `group_members`, `events`, `event_participants`, `announcements`, `announcement_reads`, `notifications`)의 테이블·컬럼·외래키 관계를 Supabase MCP `apply_migration`으로 실제 생성 (정산 엔티티 `settlements`/`settlement_shares`는 이번 마이그레이션에서 제외, [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류)에서 별도 적용)
-  - 열거형/유니온 상태값(모임 유형, 가입 상태, RSVP, 출석, 알림 유형) 제약조건 반영
-  - RLS 정책 적용(모임 단위 데이터 격리, 연락처는 승인된 `group_members`에게만 노출)
+  - `profiles.is_admin`(전역 관리자 플래그, 기본 false) 컬럼 반영 — F016
+  - 열거형/유니온 상태값(모임 유형, 가입 상태, RSVP, 출석, 알림 유형에 `owner_delegated` 추가) 제약조건 반영
+  - RLS 정책 적용(모임 단위 데이터 격리, 연락처는 승인된 `group_members`에게만 노출, 관리자 콘솔은 `profiles.is_admin=true`에 한해 전체 테이블 조회/갱신 허용하는 정책 추가)
   - `generate_typescript_types`로 `lib/supabase/database.types.ts` 생성 후, Phase 1(Task 003)에서 PRD 기반으로 먼저 정의한 도메인 타입·Zod 스키마와 정합성을 대조·조정
   - `list_tables`/`get_advisors`로 스키마·보안 정책 검증
 
@@ -157,11 +163,12 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
   - **Playwright E2E 테스트**: 모임 생성→초대 코드 생성 확인, 홈 목록/필터 반영, 초대 링크로 가입 신청→중복 신청 차단, 정원 초과 시 비활성화
 
 - **Task 011: 가입 승인·멤버 관리 및 참여자 명단 구현**
-  - 관련 기능: F004/F013/F014
+  - 관련 기능: F004/F013/F014/F015
   - 방장 가입 신청 승인/거절 Server Action(`status` 전환), 처리 결과 `notifications` 생성 — F004
   - 확정 멤버 명단·연락처 조회(RLS: 승인된 `group_members`에게만 연락처 노출) — F014
   - 멤버 강퇴 및 멤버 자발적 탈퇴 처리(`group_members` 삭제/상태 전환) — F013
-  - **Playwright E2E 테스트**: 방장 승인/거절→신청자 알림 확인, 비방장 접근 차단(RLS/권한), 강퇴 후 목록 반영, 탈퇴 후 홈에서 모임 제거, 미승인자 연락처 비노출
+  - 방장 권한 위임 구현(F015): 방장의 수동 위임(대상 멤버 지정 → `groups.owner_id` 갱신 + 양측 `group_members.role` 상호 전환) 및 방장 탈퇴 시 자동 승계(`event_participants.rsvp=attending`이고 `event_datetime`이 가장 이른 예정 회차 참석자에게 자동 위임), 위임 완료 시 `owner_delegated` 알림 생성
+  - **Playwright E2E 테스트**: 방장 승인/거절→신청자 알림 확인, 비방장 접근 차단(RLS/권한), 강퇴 후 목록 반영, 탈퇴 후 홈에서 모임 제거, 미승인자 연락처 비노출, 수동 위임 후 권한 전환 확인, 방장 탈퇴 시 다음 참석 예정자 자동 승계 및 알림 발송 확인, 참석 예정자가 없는 상태에서 방장 탈퇴 시 처리 확인
 
 - **Task 012: 회차 참석 의사표시·출석 체크(노쇼) 구현**
   - 관련 기능: F005
@@ -201,6 +208,12 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
   - 프로필 아바타 업로드(Supabase Storage) 등 마이페이지 부가 기능
   - 반복 일정(`recurrence_rule`/`recurrence_end_date`) 기반 회차 자동 생성 로직(개별 회차 예외는 MVP 제외)
   - 빈 상태(empty state)·로딩 스켈레톤·에러 바운더리 등 UX 디테일 보강
+
+- **Task 016-1: 관리자 콘솔 구현**
+  - 관련 기능: F016
+  - `profiles.is_admin=true` 사용자만 접근 가능한 관리자 콘솔 라우트·가드 구현(비관리자 접근 시 차단)
+  - 전체 모임/유저 목록 조회, 모임/유저 정지 처리, 신고 처리, 강제 삭제 Server Action 구현
+  - **Playwright E2E 테스트**: 비관리자 접근 차단, 관리자 모임/유저 정지·강제 삭제 동작 확인, 신고 처리 플로우
 
 - **Task 017: 성능 최적화 및 Vercel 배포**
   - 관련 기능: 비기능 요구사항(성능/보안/접근성)
