@@ -1,4 +1,7 @@
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { getMockGroupById } from "@/lib/mock/groups";
+import { GroupEditForm } from "./group-edit-form";
 
 async function GroupEditContent({
   params,
@@ -6,12 +9,13 @@ async function GroupEditContent({
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
+  const group = getMockGroupById(groupId);
 
-  return (
-    <p className="text-muted-foreground">
-      모임 {groupId}의 제목, 유형, 장소, 정원, 반복 규칙을 수정합니다.
-    </p>
-  );
+  if (!group) {
+    notFound();
+  }
+
+  return <GroupEditForm group={group} />;
 }
 
 export default function GroupEditPage({
