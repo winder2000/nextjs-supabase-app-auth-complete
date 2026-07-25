@@ -52,9 +52,9 @@ export default function Page() {
 export function FetchDataSteps() {
   return (
     <ol className="flex flex-col gap-6">
-      <TutorialStep title="Create some tables and insert some data">
+      <TutorialStep title="테이블을 만들고 데이터 추가하기">
         <p>
-          Head over to the{" "}
+          Supabase 프로젝트의{" "}
           <a
             href="https://supabase.com/dashboard/project/_/editor"
             className="font-bold text-foreground/80 hover:underline"
@@ -62,37 +62,9 @@ export function FetchDataSteps() {
             rel="noreferrer"
           >
             Table Editor
-          </a>{" "}
-          for your Supabase project to create a table and insert some example
-          data. If you&apos;re stuck for creativity, you can copy and paste the
-          following into the{" "}
-          <a
-            href="https://supabase.com/dashboard/project/_/sql/new"
-            className="font-bold text-foreground/80 hover:underline"
-            target="_blank"
-            rel="noreferrer"
-          >
-            SQL Editor
-          </a>{" "}
-          and click RUN!
-        </p>
-        <CodeBlock code={create} />
-      </TutorialStep>
-
-      <TutorialStep title="Enable Row Level Security (RLS)">
-        <p>
-          Supabase enables Row Level Security (RLS) by default. To query data
-          from your <code>notes</code> table, you need to add a policy. You can
-          do this in the{" "}
-          <a
-            href="https://supabase.com/dashboard/project/_/editor"
-            className="font-bold text-foreground/80 hover:underline"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Table Editor
-          </a>{" "}
-          or via the{" "}
+          </a>
+          로 이동해 테이블을 만들고 예시 데이터를 추가하세요. 아이디어가
+          떠오르지 않는다면 아래 내용을{" "}
           <a
             href="https://supabase.com/dashboard/project/_/sql/new"
             className="font-bold text-foreground/80 hover:underline"
@@ -101,52 +73,75 @@ export function FetchDataSteps() {
           >
             SQL Editor
           </a>
-          .
+          에 붙여넣고 RUN을 눌러보세요!
         </p>
+        <CodeBlock code={create} />
+      </TutorialStep>
+
+      <TutorialStep title="Row Level Security(RLS) 활성화하기">
         <p>
-          For example, you can run the following SQL to allow public read
-          access:
+          Supabase는 기본적으로 Row Level Security(RLS)를 활성화합니다.{" "}
+          <code>notes</code> 테이블에서 데이터를 조회하려면 정책(policy)을
+          추가해야 합니다.{" "}
+          <a
+            href="https://supabase.com/dashboard/project/_/editor"
+            className="font-bold text-foreground/80 hover:underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Table Editor
+          </a>{" "}
+          또는{" "}
+          <a
+            href="https://supabase.com/dashboard/project/_/sql/new"
+            className="font-bold text-foreground/80 hover:underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            SQL Editor
+          </a>
+          에서 설정할 수 있습니다.
         </p>
+        <p>예를 들어 아래 SQL로 공개 읽기 권한을 허용할 수 있습니다:</p>
         <CodeBlock code={rls} />
         <p>
-          You can learn more about RLS in the{" "}
+          RLS에 대해 더 알고 싶다면{" "}
           <a
             href="https://supabase.com/docs/guides/auth/row-level-security"
             className="font-bold text-foreground/80 hover:underline"
             target="_blank"
             rel="noreferrer"
           >
-            Supabase docs
+            Supabase 문서
           </a>
-          .
+          를 참고하세요.
         </p>
       </TutorialStep>
 
-      <TutorialStep title="Query Supabase data from Next.js">
+      <TutorialStep title="Next.js에서 Supabase 데이터 조회하기">
         <p>
-          To create a Supabase client and query data from an Async Server
-          Component, create a new page.tsx file at{" "}
+          Async Server Component에서 Supabase 클라이언트를 만들어 데이터를
+          조회하려면{" "}
           <span className="relative rounded border bg-muted px-[0.3rem] py-[0.2rem] font-mono text-xs font-medium text-secondary-foreground">
             /app/notes/page.tsx
           </span>{" "}
-          and add the following.
+          파일을 새로 만들고 아래 내용을 추가하세요.
         </p>
         <CodeBlock code={server} />
-        <p>Alternatively, you can use a Client Component.</p>
+        <p>또는 Client Component로도 구현할 수 있습니다.</p>
         <CodeBlock code={client} />
       </TutorialStep>
 
-      <TutorialStep title="Explore the Supabase UI Library">
+      <TutorialStep title="Supabase UI 라이브러리 둘러보기">
         <p>
-          Head over to the{" "}
           <a
             href="https://supabase.com/ui"
             className="font-bold text-foreground/80 hover:underline"
           >
             Supabase UI library
-          </a>{" "}
-          and try installing some blocks. For example, you can install a
-          Realtime Chat block by running:
+          </a>
+          에서 다양한 블록을 설치해보세요. 예를 들어 아래 명령으로 Realtime Chat
+          블록을 설치할 수 있습니다:
         </p>
         <CodeBlock
           code={
@@ -155,8 +150,8 @@ export function FetchDataSteps() {
         />
       </TutorialStep>
 
-      <TutorialStep title="Build in a weekend and scale to millions!">
-        <p>You&apos;re ready to launch your product to the world! 🚀</p>
+      <TutorialStep title="주말 동안 만들어서 수백만 사용자까지 확장하세요!">
+        <p>이제 여러분의 서비스를 세상에 선보일 준비가 되었습니다! 🚀</p>
       </TutorialStep>
     </ol>
   );

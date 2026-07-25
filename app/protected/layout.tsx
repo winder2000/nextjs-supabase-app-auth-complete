@@ -14,7 +14,7 @@ export default function ProtectedLayout({
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col bg-background shadow-xl">
       <nav className="flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b px-4 text-sm">
         <Link href={"/"} className="shrink-0 font-semibold">
-          Starter
+          모임
         </Link>
         <div className="flex min-w-0 flex-1 justify-end">
           {!hasEnvVars ? (
