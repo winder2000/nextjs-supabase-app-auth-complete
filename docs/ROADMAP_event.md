@@ -138,7 +138,7 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
 
 이 Phase에서 비로소 Supabase 데이터베이스 마이그레이션·RLS를 실제 적용한다(Task 008). Phase 2에서 더미 데이터로 UI를 완성하며 확정한 데이터 모델을 스키마에 반영한 뒤, 더미 데이터를 실제 API(Server Action/Supabase 쿼리)로 교체한다. 정산(F008/F009/F012)을 제외한 핵심 기능을 도메인별 Task로 세분화해 구현하며, 각 API/비즈니스 로직 Task에는 Playwright MCP E2E 테스트 시나리오를 포함한다. 정산 실제 구현은 Phase 4 이후 [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류)에서 별도로 진행한다.
 
-- **Task 008: Supabase 데이터베이스 마이그레이션 및 RLS 적용** - 우선순위
+- **Task 008: Supabase 데이터베이스 마이그레이션 및 RLS 적용** - ✅ 완료
   - 관련 기능: F001~F007, F010, F011, F013, F014, F015, F016 (정산 제외 데이터 모델)
   - Phase 2에서 더미 데이터로 UI를 완성하며 확정·보완한 데이터 모델을 최종 스키마에 반영
   - PRD 엔티티(`profiles`, `groups`, `invite_links`, `group_members`, `events`, `event_participants`, `announcements`, `announcement_reads`, `notifications`)의 테이블·컬럼·외래키 관계를 Supabase MCP `apply_migration`으로 실제 생성 (정산 엔티티 `settlements`/`settlement_shares`는 이번 마이그레이션에서 제외, [Phase 5: 정산 기능 구현](#phase-5-정산-기능-구현-보류)에서 별도 적용)
@@ -147,13 +147,19 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
   - RLS 정책 적용(모임 단위 데이터 격리, 연락처는 승인된 `group_members`에게만 노출, 관리자 콘솔은 `profiles.is_admin=true`에 한해 전체 테이블 조회/갱신 허용하는 정책 추가)
   - `generate_typescript_types`로 `lib/supabase/database.types.ts` 생성 후, Phase 1(Task 003)에서 PRD 기반으로 먼저 정의한 도메인 타입·Zod 스키마와 정합성을 대조·조정
   - `list_tables`/`get_advisors`로 스키마·보안 정책 검증
+  - See: 원격 프로젝트에 남아있던 스타터킷 기본 산출물(`profiles`의 email/username/full_name/bio/website 컬럼, `instruments` 데모 테이블)을 DROP 후 domain.ts 기준으로 재생성. `is_group_member`/`is_group_owner`/`is_admin` SECURITY DEFINER 헬퍼 함수로 RLS 정책 구성, `auth_rls_initplan`(41건)·`multiple_permissive_policies`(155건)·`unindexed_foreign_keys`(11건) 성능 이슈를 정책 재작성과 인덱스 추가로 모두 해소. `app/instruments/page.tsx`(삭제된 테이블 참조 죽은 코드) 삭제.
+  - **알려진 이슈**: `/admin` 경로가 `proxy.ts` 인증 체크에서 제외되어 있고 관리자 페이지 어디에도 `role`/`is_admin` 검증이 없어, 비인증/일반 사용자도 `/admin/dashboard`에 직접 접근 가능한 상태다. Task 016-1에서 반드시 해소해야 하며, Task 017(배포) 착수 전 필수 게이트로 삼는다(자세한 내용은 Task 016-1 항목 참고).
+  - **발견 및 수정된 회귀 버그(Task 009 검증 중 확인)**: `is_group_member`/`is_group_owner`/`is_admin` 헬퍼 함수의 `anon`/`authenticated`/`PUBLIC` EXECUTE 권한을 모두 회수했는데, 이 때문에 RLS 정책이 내부적으로 이 함수들을 호출하는 것까지 함께 막혀 로그인한 사용자가 자기 자신의 `profiles`조차 조회하지 못하는(403) 상태였다. `grant execute ... to authenticated`로 3개 함수 모두 재부여해 해결(`anon`에는 부여하지 않음). 이로 인해 `get_advisors(security)`에 "authenticated 역할이 RPC로 직접 호출 가능" WARN이 다시 나타나지만, boolean 단일 값만 반환하는 함수라 실질 위험은 낮다고 판단해 그대로 두기로 확정(사용자 확인 완료).
 
-- **Task 009: 인증 시스템 구현**
+- **Task 009: 인증 시스템 구현** - ✅ 완료
   - 관련 기능: F011
   - Task 008에서 적용한 마이그레이션·RLS·3종 Supabase 클라이언트(`client.ts`/`server.ts`/`proxy.ts`) 연동 확인
   - 이메일 회원가입/로그인·Google OAuth·로그아웃 구현, 최초 로그인 시 닉네임 설정 및 `profiles` 생성
   - `proxy.ts`(`updateSession`)에 인증 가드 반영: `(main)` 경로 보호, 미인증 시 `/auth/login` 리다이렉트, 초대 링크(`/invite/[code]`) 예외 허용
   - **Playwright E2E 테스트**: 이메일 가입→로그인→닉네임 설정→홈 진입, Google OAuth 로그인, 로그아웃 후 보호 경로 접근 시 리다이렉트, 미인증 초대 링크 접근 허용
+  - See: shrimp-task-manager에 7개 서브태스크로 등록해 순서대로 완료. (1) `handle_new_user` 트리거 수정 — 닉네임 자동 채움(이메일 앞부분) 제거, `profiles.name=''`을 "닉네임 미설정" 판별 기준으로 확정. (2) `login-form-kr.tsx` 실연동 — `signInWithPassword` + Google OAuth(`components/login-form.tsx` 원본 패턴 재사용) + 로그인 성공 후 `profiles.is_admin` 조회로 `/admin/dashboard` vs `/` 분기. (3) `sign-up-form-kr.tsx` 실연동 — `signUp` + `emailRedirectTo`를 `/auth/confirm`으로 설정(기존 완성된 `verifyOtp` 라우트 재사용). (4) `/auth/setup-profile` 전용 페이지 신설 — `profile-editor.tsx` 패턴 재사용, 미인증/이미 설정된 사용자 리다이렉트 가드 포함(`cacheComponents` 환경 대응으로 Suspense 경계 적용). (5) `proxy.ts`의 mockSession 조건과 도달 불가능한 `/login` 죽은 코드 제거, `/invite` 예외 명시, 로그아웃 버튼들을 `signOut()` 단독으로 정리. (6) `lib/mock-auth/` 디렉토리 전체 삭제, `app/(main)/layout.tsx`·`page.tsx`의 `isAuthenticated`를 실제 `getClaims()`/`getUser()` 기반으로 통합. (7) Playwright E2E로 미인증 초대링크 허용, 미인증 보호경로 리다이렉트, 실제 이메일 가입 성공, 미인증 계정 로그인 시 실제 Supabase 에러 표시 4가지 검증.
+  - **개발 환경 임시 설정**: Supabase 기본 메일 서비스(`mail.app.supabase.io`)의 발송 제한/스팸 처리로 회원가입 확인 메일이 실제로 수신되지 않는 문제가 발견되어, Supabase 대시보드(Authentication > Providers > Email)에서 "Confirm email"을 일시 비활성화했다. 이후 실제 계정(`confirm-test-*@gmail.com`)으로 회원가입→즉시 로그인→닉네임 설정 강제 리다이렉트→닉네임 저장→홈 진입→로그아웃까지 전체 플로우를 Playwright로 완주 검증했다. **이 설정은 코드 변경이 아니라 Supabase 대시보드 토글이므로 언제든 되돌릴 수 있고, 기존 가입 계정에는 영향이 없다 — 다시 켜면 그 시점 이후 신규 가입자부터 이메일 인증이 재적용된다.** `emailRedirectTo`/`/auth/confirm` 라우트 등 코드는 그대로 두었으므로 다시 켜도 정상 동작한다. **Task 017(배포) 착수 전 반드시 다시 활성화하거나 실제 SMTP(Resend/SendGrid 등) 연동으로 교체해야 한다** — Task 016-1과 함께 배포 전 체크리스트에 추가.
+  - **범위 제외 확인**: 프로필 아바타 이미지 업로드(Supabase Storage 버킷 생성 포함)는 이 Task가 아니라 Task 016에서 다룬다. `avatar_url` 컬럼은 Task 008에서 이미 준비되어 있어 Task 016에서 값만 채우면 된다.
 
 - **Task 010: 모임 CRUD 및 초대·가입 신청 구현**
   - 관련 기능: F001/F002/F003
@@ -214,6 +220,9 @@ Phase 1에서 만든 빈 페이지들을 더미 데이터로 완전히 채워 �
   - `profiles.is_admin=true` 사용자만 접근 가능한 관리자 콘솔 라우트·가드 구현(비관리자 접근 시 차단)
   - 전체 모임/유저 목록 조회, 모임/유저 정지 처리, 신고 처리, 강제 삭제 Server Action 구현
   - **Playwright E2E 테스트**: 비관리자 접근 차단, 관리자 모임/유저 정지·강제 삭제 동작 확인, 신고 처리 플로우
+  - **알려진 취약점(Task 008 시점에 확인, 이 Task에서 해소 필수)**: 현재 `lib/supabase/proxy.ts`의 `updateSession`은 `/admin`으로 시작하는 경로를 인증 체크 대상에서 제외하고 있고(`!request.nextUrl.pathname.startsWith("/admin")`), `app/admin/layout.tsx`를 포함한 어떤 관리자 페이지에도 `role`/`is_admin` 검증 코드가 없다. 즉 로그인하지 않은 사용자나 일반 사용자도 주소창에 `/admin/dashboard`를 직접 입력하면 그대로 접근할 수 있는 상태다. 로그인 폼(`login-form-kr.tsx`)이 로그인 성공 후 `profiles.is_admin` 조회 결과로 `/admin/dashboard` vs `/`로 이동시키는 것(Task 009에서 구현)은 UX 분기일 뿐, 서버 측 접근 제어가 아니다. 이 Task에서 반드시 실제 가드(`profiles.is_admin` 기준, RLS `is_admin()` 헬퍼 함수 재사용)를 구현해야 한다.
+
+- **🚧 배포 전 필수 게이트**: Task 017(Vercel 배포) 착수 전 다음 두 가지를 반드시 재확인한다. (1) Task 016-1의 관리자 가드 구현 여부 — 없이 배포하면 관리자 콘솔이 비인증/일반 사용자에게 그대로 노출된다. (2) Task 009에서 개발 편의를 위해 Supabase 대시보드에서 비활성화한 "Confirm email"(이메일 인증) 설정을 다시 활성화하거나 실제 SMTP 연동으로 교체 — 그대로 두면 이메일 인증 없이 누구나 임의 이메일로 즉시 가입·로그인 가능한 상태로 서비스가 열린다. 어떤 사정으로 Task 순서가 바뀌거나 017을 먼저 처리하게 되더라도 이 두 게이트는 생략하지 않는다.
 
 - **Task 017: 성능 최적화 및 Vercel 배포**
   - 관련 기능: 비기능 요구사항(성능/보안/접근성)
