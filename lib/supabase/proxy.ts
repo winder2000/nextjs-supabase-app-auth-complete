@@ -1,11 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
-// TODO(MOCK AUTH — Supabase 연동 시 이 import와 아래 분기 블록 삭제): lib/mock-auth/ 전체 제거
-import {
-  MOCK_SESSION_COOKIE,
-  parseMockSessionFromCookieValue,
-} from "../mock-auth/server";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -52,19 +47,12 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록 삭제하고 아래 조건에서 !mockSession 제거
-  const mockSession = parseMockSessionFromCookieValue(
-    request.cookies.get(MOCK_SESSION_COOKIE)?.value
-  );
-  // ↑↑↑ MOCK AUTH 끝
-
   if (
     request.nextUrl.pathname !== "/" &&
     !user &&
-    !mockSession &&
-    !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth") &&
-    !request.nextUrl.pathname.startsWith("/admin")
+    !request.nextUrl.pathname.startsWith("/admin") &&
+    !request.nextUrl.pathname.startsWith("/invite")
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();

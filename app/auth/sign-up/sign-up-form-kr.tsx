@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,14 +15,10 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// TODO(MOCK AUTH — Supabase 연동 시 이 import와 아래 분기 블록 삭제): lib/mock-auth/ 전체 제거
-import { setMockSession } from "@/lib/mock-auth/session";
 
 /**
- * 한글 톤 회원가입 폼 (Phase 2 UI 골격 단계)
- * - 테스트 버전이라 입력값 검증(이메일 형식 등) 없이 입력한 그대로 가입 처리한다
- * - 실제 Supabase 인증 호출은 하지 않고 클라이언트 상태만 시뮬레이션한다
- * - 실제 회원가입 연동은 Phase 3 Task 009~010에서 구현 예정
+ * 한글 톤 회원가입 폼
+ * - 이메일/비밀번호 회원가입을 실제 Supabase Auth로 처리한다
  */
 export function SignUpFormKr({
   className,
@@ -30,24 +27,31 @@ export function SignUpFormKr({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError(null);
 
-    // TODO(Phase 3 Task 009~010): 실제 Supabase signUp 연동
-    console.log("[회원가입 시뮬레이션]", { email, password });
+    const supabase = createClient();
 
-    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signUp 호출로 교체
-    // 테스트 단계라 계정을 저장하지 않고, 가입 즉시 일반 사용자로 로그인 처리한다.
-    setTimeout(() => {
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/confirm`,
+        },
+      });
+      if (error) throw error;
+      router.push("/auth/sign-up-success");
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "오류가 발생했습니다");
+    } finally {
       setIsLoading(false);
-      setMockSession({ email, role: "user" });
-      router.push("/");
-      router.refresh();
-    }, 500);
-    // ↑↑↑ MOCK AUTH 끝
+    }
   };
 
   return (
@@ -68,6 +72,7 @@ export function SignUpFormKr({
                   id="email"
                   type="text"
                   placeholder="you@example.com"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -77,10 +82,12 @@ export function SignUpFormKr({
                 <Input
                   id="password"
                   type="password"
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
+              {error && <p className="text-sm text-red-500">{error}</p>}
               <Button
                 type="submit"
                 className="min-h-11 w-full"

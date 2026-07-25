@@ -1,10 +1,8 @@
 import { AuthButton } from "@/components/auth-button";
 import { EnvVarWarning } from "@/components/env-var-warning";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
-// TODO(MOCK AUTH — Supabase 연동 시 이 import 삭제하고 아래 isAuthenticated 정의를
-// 실제 Supabase getClaims() 체크로 되돌리기): lib/mock-auth/ 전체 제거
-import { isAuthenticated } from "@/lib/mock-auth/is-authenticated";
 import { MOCK_CURRENT_PROFILE_ID } from "@/lib/mock/profiles";
 import { getMockUnreadNotificationCount } from "@/lib/mock/notifications";
 import { Bell, Home, Receipt, User } from "lucide-react";
@@ -28,7 +26,9 @@ const BOTTOM_NAV_ITEMS = [
  * 인증 체크(쿠키 접근)가 동적 데이터 접근이므로 Suspense 경계 안에서만 렌더링한다.
  */
 async function BottomNav() {
-  if (!(await isAuthenticated())) {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) {
     return null;
   }
 

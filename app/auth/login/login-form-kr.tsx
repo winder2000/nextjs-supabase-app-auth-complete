@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,15 +15,10 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// TODO(MOCK AUTH — Supabase 연동 시 이 import와 아래 분기 블록 삭제): lib/mock-auth/ 전체 제거
-import { findMockAccount } from "@/lib/mock-auth/accounts";
-import { setMockSession } from "@/lib/mock-auth/session";
 
 /**
- * 한글 톤 로그인 폼 (Phase 2 UI 골격 단계)
- * - components/login-form.tsx(스타터킷 산출물)의 레이아웃/에러 표시 패턴만 참고
- * - 실제 Supabase 인증 호출은 하지 않고 클라이언트 상태만 시뮬레이션한다
- * - 실제 로그인 연동은 Phase 3 Task 009~010에서 구현 예정
+ * 한글 톤 로그인 폼
+ * - 이메일/비밀번호 로그인과 Google OAuth를 실제 Supabase Auth로 처리한다
  */
 export function LoginFormKr({
   className,
@@ -39,33 +35,48 @@ export function LoginFormKr({
     setIsLoading(true);
     setError(null);
 
-    // TODO(Phase 3 Task 009~010): 실제 Supabase signInWithPassword 연동
+    const supabase = createClient();
 
-    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signInWithPassword 호출로 교체
-    const account = findMockAccount(email, password);
-    setTimeout(() => {
-      setIsLoading(false);
-      if (!account) {
-        setError(
-          "등록되지 않은 계정입니다. 아래 안내된 테스트 계정을 사용해주세요."
-        );
-        return;
-      }
-      setMockSession(account);
-      router.push(account.role === "admin" ? "/admin/dashboard" : "/");
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_admin")
+        .eq("id", data.user.id)
+        .single();
+
+      router.push(profile?.is_admin ? "/admin/dashboard" : "/");
       router.refresh();
-    }, 500);
-    // ↑↑↑ MOCK AUTH 끝
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "오류가 발생했습니다");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
-    // TODO(Phase 3 Task 009~010): 실제 Google OAuth(signInWithOAuth) 연동
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setError(null);
 
-    // ↓↓↓ MOCK AUTH — Supabase 연동 시 이 블록을 실제 signInWithOAuth 호출로 교체
-    setMockSession({ email: "aaa@aaa.com", role: "user" });
-    router.push("/");
-    router.refresh();
-    // ↑↑↑ MOCK AUTH 끝
+    const supabase = createClient();
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) throw error;
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "오류가 발생했습니다");
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -78,12 +89,6 @@ export function LoginFormKr({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {/* MOCK AUTH — Supabase 연동 시 이 안내 블록 삭제 */}
-          <div className="mb-6 rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">테스트 계정 안내</p>
-            <p>일반 사용자: aaa@aaa.com / aaa 또는 bbb@bbb.com / bbb</p>
-            <p>관리자: admin@example.com / admin1234</p>
-          </div>
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">

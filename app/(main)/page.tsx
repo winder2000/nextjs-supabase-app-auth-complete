@@ -1,11 +1,10 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-// TODO(MOCK AUTH — Supabase 연동 시 이 import 삭제하고 아래 isAuthenticated 정의를
-// 실제 Supabase getClaims() 체크로 되돌리기): lib/mock-auth/ 전체 제거
-import { isAuthenticated } from "@/lib/mock-auth/is-authenticated";
+import { createClient } from "@/lib/supabase/server";
 import { TOUCH_TARGET_MIN_HEIGHT_CLASS } from "@/lib/mock/design-tokens";
 import { getMockApprovedMembershipsByProfileId } from "@/lib/mock/members";
 import { MOCK_CURRENT_PROFILE_ID } from "@/lib/mock/profiles";
@@ -78,8 +77,21 @@ function HomeEventsSkeleton() {
  * 정적 프리렌더와 충돌하지 않도록 이 컴포넌트를 Suspense 경계 안에서만 렌더링한다.
  */
 async function HomeContent() {
-  if (!(await isAuthenticated())) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
     return <LandingPage />;
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("name")
+    .eq("id", user.id)
+    .single();
+  if (profile && !profile.name) {
+    redirect("/auth/setup-profile");
   }
 
   return (
